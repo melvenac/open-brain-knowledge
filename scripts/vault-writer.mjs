@@ -514,8 +514,8 @@ export function updateAgentsSessionLog(projectDir, whatWasDone, filesChanged, de
   log(`Stage 5: updating ${targetFile.split(/[\\/]/).pop()}`);
 
   const EMPTY_PLACEHOLDER = /^\s*-\s*$/;
-  let filled = [];
-  let skipped = [];
+  const filled = [];
+  const skipped = [];
 
   // Helper: check if a section's content is just empty placeholders
   function isSectionEmpty(sectionContent) {
@@ -647,7 +647,7 @@ function findSemanticDuplicate(text) {
       for (const item of parsed) {
         const path = item.path || '';
         if (path.includes('Experiences/') && !path.includes('#') && item.score >= DEDUP_SIMILARITY_THRESHOLD) {
-          return { path, score: item.score.toFixed(2) };
+          return { path, similarity: item.score.toFixed(2) };
         }
       }
     }
