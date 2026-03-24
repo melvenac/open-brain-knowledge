@@ -126,11 +126,14 @@ function main() {
   for (const event of allEvents) {
     const text = event.data || '';
 
-    // User prompts — raw text
+    // User prompts — raw text (filter system noise)
     if (event.type === 'user_prompt') {
-      allText += ' ' + text;
-      if (text.length > 10) {
-        whatWasDone.push('- ' + text.trim().split('\n')[0].slice(0, 200));
+      const isNoise = /^<local-command|^<command-name|^<command-message|^<local-command-stdout|^<system-reminder/i.test(text.trim());
+      if (!isNoise) {
+        allText += ' ' + text;
+        if (text.length > 10) {
+          whatWasDone.push('- ' + text.trim().split('\n')[0].slice(0, 200));
+        }
       }
     }
 
@@ -152,12 +155,20 @@ function main() {
       allText += ' ' + text.slice(0, 500);
     }
 
-    // Gotcha detection
-    if (/gotcha|caveat|careful|watch out|doesn't work|broke|failed|workaround|bug|error/i.test(text) && text.length > 20 && text.length < 500) {
+    // Gotcha detection (skip system noise that contains trigger words like "caveat")
+    const isSystemNoise = /^<local-command|^<command-name|^<system-reminder/i.test(text.trim());
+    if (!isSystemNoise && /gotcha|caveat|careful|watch out|doesn't work|broke|failed|workaround|bug|error/i.test(text) && text.length > 20 && text.length < 500) {
       if (event.category !== 'file') {
         gotchas.push(text.trim().split('\n')[0].slice(0, 200));
       }
     }
+  }
+
+  // Skip session if nothing meaningful was captured
+  const hasContent = whatWasDone.length > 0 || filesChanged.length > 0 || decisions.length > 0 || gotchas.length > 0;
+  if (!hasContent) {
+    log('Session had no meaningful content (only system noise) — skipping vault write');
+    return;
   }
 
   // Build filename
